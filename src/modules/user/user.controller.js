@@ -1,9 +1,24 @@
 import { Router } from "express";
-import { profile } from "./user.service.js";
-const router=Router()
+import { profile, rotateToken } from "./user.service.js";
+import { SuccessResponse } from "../../common/utils/index.js";
+import { authentication } from "../../middleware/authentication.middleware.js";
+import { TokenTypeEnum } from "../../common/enums/security.enum.js";
 
-router.get("/" , (req,res,next)=>{
-    const result  = profile(req.query.id)
-    return res.status(200).json({message:"Profile" , result})
-})
-export default router
+const router = Router();
+
+router.get("/",
+    authentication(),
+     async (req, res, next) => {
+    const account = await profile(req.user);
+    return SuccessResponse(res, "Success", { account });
+});
+
+router.get('/rotate-token',
+    authentication(TokenTypeEnum.REFRESH),
+     async (req, res, next) => {
+    const credentials = await rotateToken(req.user , "issuer");
+    return SuccessResponse(res, "Success", { credentials });
+});
+
+export default router;
+
